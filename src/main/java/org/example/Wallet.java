@@ -27,7 +27,6 @@ public class Wallet {
     public void setOwner(String owner) {
         this.owner = owner;
     }
-
     public String getOwner() {
         return owner;
     }
@@ -35,14 +34,12 @@ public class Wallet {
     public void addCard(Card card) {
         cards.add(card);
     }
-
     public void removeCard(Card card) {
         if (!cards.contains(card)) {
             throw new IllegalArgumentException("Card tidak ditemukan");
         }
         cards.remove(card);
     }
-
     public List<Card> getCards() {
         return cards;
     }
@@ -60,7 +57,6 @@ public class Wallet {
         }
         cashList.remove(Integer.valueOf(amount));
     }
-
     public int getTotalCash() {
         return cashList.stream().mapToInt(Integer::intValue).sum();
     }

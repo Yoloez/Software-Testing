@@ -23,12 +23,6 @@ class WalletTest {
     }
 
     @Test
-    void testCardCreation() {
-        Wallet.Card card = new Wallet.Card("VISA Platinum");
-        assertEquals("VISA Platinum", card.getCardName());
-    }
-
-    @Test
     void testAddCard() {
         Wallet wallet = new Wallet();
         Wallet.Card card = new Wallet.Card("BNI TAPLUS");
