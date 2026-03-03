@@ -1,5 +1,3 @@
-//package org.example;
-
 import org.example.Wallet;
 import org.junit.jupiter.api.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -14,33 +12,21 @@ class WalletTest {
     // 1. INITCLASS: Dijalankan SEKALI sebelum semua test dimulai
     @BeforeAll
     void initClass() {
-        System.out.println("--- @BeforeAll: Inisialisasi Environment ---");
-        // Kita biarkan kosong atau isi dengan setup global jika ada
+        defaultCard = new Wallet.Card("KTP");
+        System.out.println("Kartu default (KTP) berhasil diinisialisasi.");
     }
 
     // 2. INITMETHOD: Dijalankan SEBELUM setiap @Test
     @BeforeEach
     void initMethod() {
-        System.out.println("\n@BeforeEach: Setup Wallet awal");
-
         // Memastikan Wallet selalu baru dan bersih untuk setiap test
         wallet = new Wallet();
         wallet.setOwner("Hanan");
-
         // Menambahkan 1 kartu sebagai baseline
         defaultCard = new Wallet.Card("KTP");
         wallet.addCard(defaultCard);
-
         // Menambahkan uang 50000 sebagai baseline
         wallet.addCash(50000);
-    }
-
-    // 3. CLEAN METHOD: Dijalankan SETELAH setiap @Test selesai
-    @AfterEach
-    void cleanMethod() {
-        System.out.println("@AfterEach: Pembersihan pasca-test");
-        // Karena Wallet akan di-recreate di @BeforeEach,
-        // kita tidak perlu melakukan clear manual di sini.
     }
 
     // 4. CLEAN CLASS: Dijalankan SEKALI setelah semua test selesai
@@ -102,17 +88,12 @@ class WalletTest {
     @Order(4)
     @DisplayName("Test 4: Tambah dan Hapus Kartu (Card Operations)")
     void testCardOperations() {
-        System.out.println("-> Eksekusi Test 4: testCardOperations");
-
-        // Verifikasi baseline
         assertEquals(1, wallet.getCards().size(), "Harus ada 1 kartu awal");
 
-        // Action 1: Tambah kartu baru
         Wallet.Card simCard = new Wallet.Card("SIM");
         wallet.addCard(simCard);
         assertEquals(2, wallet.getCards().size(), "Harus ada 2 kartu setelah ditambah");
 
-        // Action 2: Hapus kartu default (KTP)
         wallet.removeCard(defaultCard);
 
         // Verifikasi Akhir
