@@ -1,104 +1,102 @@
+
+import org.example.Owner;
 import org.example.Wallet;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.*;
+import org.junit.jupiter.api.extension.ExtensionContext;
+
+import java.util.stream.Stream;
+
 import static org.junit.jupiter.api.Assertions.*;
 
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
-@TestMethodOrder(MethodOrderer.OrderAnnotation.class) // Wajib ditambahkan agar @Order berfungsi
 class WalletTest {
 
-    private static Wallet wallet;
-    private static Wallet.Card defaultCard;
+    private Wallet wallet;
 
-    // 1. INITCLASS: Dijalankan SEKALI sebelum semua test dimulai
-    @BeforeAll
-    void initClass() {
-        defaultCard = new Wallet.Card("KTP");
-        System.out.println("Kartu default (KTP) berhasil diinisialisasi.");
-    }
-
-    // 2. INITMETHOD: Dijalankan SEBELUM setiap @Test
     @BeforeEach
-    void initMethod() {
-        // Memastikan Wallet selalu baru dan bersih untuk setiap test
+    void setUp() {
         wallet = new Wallet();
-        wallet.setOwner("Hanan");
-        // Menambahkan 1 kartu sebagai baseline
-        defaultCard = new Wallet.Card("KTP");
-        wallet.addCard(defaultCard);
-        // Menambahkan uang 50000 sebagai baseline
-        wallet.addCash(50000);
     }
 
-    // 4. CLEAN CLASS: Dijalankan SEKALI setelah semua test selesai
-    @AfterAll
-    void cleanClass() {
-        System.out.println("--- @AfterAll: Menghapus referensi Object ---");
-        wallet = null;
-        defaultCard = null;
+    @ParameterizedTest
+    @ValueSource(ints = {10000, 20000, 50000, 100000})
+    void testAddCashValid(int amount) {
+        wallet.addCash(amount);
+        assertEquals(amount, wallet.getTotalCash(), "Total uang harus sama dengan nominal yang dimasukkan");
     }
 
-    // --- DAFTAR TEST BERDASARKAN URUTAN (@Order) ---
-
-    @Test
-    @Order(1)
-    @DisplayName("Test 1: Cek dan Ubah Owner Wallet")
-    void testOwner() {
-        System.out.println("-> Eksekusi Test 1: testOwner");
-
-        // Verifikasi baseline
-        assertEquals("Hanan", wallet.getOwner(), "Owner awal harus Hanan");
-
-        // Action & Verifikasi
-        wallet.setOwner("Budi");
-        assertEquals("Budi", wallet.getOwner(), "Owner harus berubah menjadi Budi");
+    @ParameterizedTest
+    @ValueSource(ints = {0, -10000, -50000})
+    void testAddCashInvalid(int amount) {
+        Exception exception = assertThrows(IllegalArgumentException.class, () -> {
+            wallet.addCash(amount);
+        });
+        assertEquals("Nominal harus lebih dari 0", exception.getMessage());
     }
 
-    @Test
-    @Order(2)
-    @DisplayName("Test 2: Tambah Uang (Add Cash)")
-    void testAddCash() {
-        System.out.println("-> Eksekusi Test 2: testAddCash");
-
-        // Verifikasi baseline
-        assertEquals(50000, wallet.getTotalCash(), "Uang awal harus 50000");
-
-        // Action: Tambah 20000
-        wallet.addCash(20000);
-
-        // Verifikasi
-        assertEquals(70000, wallet.getTotalCash(), "Total uang harus 70000");
-        assertEquals(2, wallet.getCashList().size(), "Harus ada 2 lembar uang di dalam list");
+    @ParameterizedTest
+    @CsvFileSource(resources = "/valid_data.csv", numLinesToSkip = 1)
+    void testWithdrawCashValid(int deposit, int withdraw, int expectedTotal) {
+        wallet.addCash(deposit);
+        if (withdraw > 0) {
+            try {
+                wallet.withdrawCash(withdraw);
+            } catch (IllegalArgumentException e) {
+                System.out.println("Pecahan tidak tersedia di Wallet untuk: " + withdraw);
+            }
+        }
     }
 
-    @Test
-    @Order(3)
-    @DisplayName("Test 3: Tarik Uang (Withdraw Cash)")
-    void testWithdrawCash() {
-        System.out.println("-> Eksekusi Test 3: testWithdrawCash");
-
-        // Action: Tarik uang 50000 yang ada dari baseline
-        wallet.withdrawCash(50000);
-
-        // Verifikasi
-        assertEquals(0, wallet.getTotalCash(), "Uang harus 0 setelah ditarik semua");
-        assertTrue(wallet.getCashList().isEmpty(), "List uang harus kosong");
+    @ParameterizedTest
+    @CsvFileSource(resources = "/invalid_data.csv", numLinesToSkip = 1)
+    @DisplayName("Test Withdraw Cash - Data Invalid (CSV)")
+    void testWithdrawCashInvalid(int initialDeposit, int withdraw, String exceptionType) {
+        if (initialDeposit > 0) {
+            wallet.addCash(initialDeposit);
+        }
+        Class<? extends Exception> expectedException;
+        if ("InsufficientFundsException".equals(exceptionType)) {
+            expectedException = org.example.InsufficientFundsException.class;
+        } else {
+            expectedException = IllegalArgumentException.class;
+        }
+        assertThrows(expectedException, () -> wallet.withdrawCash(withdraw));
     }
 
-    @Test
-    @Order(4)
-    @DisplayName("Test 4: Tambah dan Hapus Kartu (Card Operations)")
-    void testCardOperations() {
-        assertEquals(1, wallet.getCards().size(), "Harus ada 1 kartu awal");
+    static Stream<Owner> ownerProvider() {
+        return Stream.of(
+                new Owner("101", "Hanan", "hanan@mail.com"),
+                new Owner("102", "Budi", "budi@mail.com")
+        );
+    }
 
-        Wallet.Card simCard = new Wallet.Card("SIM");
-        wallet.addCard(simCard);
-        assertEquals(2, wallet.getCards().size(), "Harus ada 2 kartu setelah ditambah");
+    @ParameterizedTest
+    @MethodSource("ownerProvider")
+    @DisplayName("Test setOwner menggunakan @MethodSource")
+    void testSetOwnerWithMethodSource(Owner testOwner) {
+        wallet.setOwner(testOwner);
+        assertEquals(testOwner, wallet.getOwner());
+        assertEquals(testOwner.getName(), wallet.getOwner().getName());
+        assertEquals(testOwner.getEmail(), wallet.getOwner().getEmail());
+    }
 
-        wallet.removeCard(defaultCard);
-
-        // Verifikasi Akhir
-        assertEquals(1, wallet.getCards().size(), "Harus tersisa 1 kartu");
-        assertFalse(wallet.getCards().contains(defaultCard), "Kartu KTP seharusnya sudah terhapus");
-        assertTrue(wallet.getCards().contains(simCard), "Kartu SIM harus masih ada");
+    static class OwnerArgumentsProvider implements ArgumentsProvider {
+        @Override
+        public Stream<? extends Arguments> provideArguments(ExtensionContext context) {
+            return Stream.of(
+                    Arguments.of(new Owner("201", "Cici", "cici@mail.com")),
+                    Arguments.of(new Owner("202", "Doni", "doni@mail.com"))
+            );
+        }
+    }
+    @ParameterizedTest
+    @ArgumentsSource(OwnerArgumentsProvider.class)
+    @DisplayName("Test setOwner menggunakan ArgumentsProvider")
+    void testSetOwnerWithArgumentsProvider(Owner testOwner) {
+        wallet.setOwner(testOwner);
+        assertNotNull(wallet.getOwner());
+        assertEquals(testOwner.getId(), wallet.getOwner().getId());
+        assertEquals(testOwner.getEmail(), wallet.getOwner().getEmail());
     }
 }

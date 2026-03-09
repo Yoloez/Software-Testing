@@ -3,7 +3,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Wallet {
-    private String owner;
+    private Owner owner;
     private List<Card> cards;
     private List<Integer> cashList;
 
@@ -24,10 +24,10 @@ public class Wallet {
         }
     }
 
-    public void setOwner(String owner) {
+    public void setOwner(Owner owner) {
         this.owner = owner;
     }
-    public String getOwner() {
+    public Owner getOwner() {
         return owner;
     }
 
@@ -52,10 +52,18 @@ public class Wallet {
     }
 
     public void withdrawCash(int amount) {
-        if (!cashList.contains(amount)) {
-            throw new IllegalArgumentException("Pecahan tidak tersedia");
+        if (amount <= 0) {
+            throw new IllegalArgumentException("Jumlah penarikan tidak valid");
         }
-        cashList.remove(Integer.valueOf(amount));
+        if (getTotalCash() < amount) {
+            throw new InsufficientFundsException("Saldo tidak mencukupi");
+        }
+        int remainingBalance = getTotalCash() - amount;
+        cashList.clear();
+
+        if (remainingBalance > 0) {
+            cashList.add(remainingBalance);
+        }
     }
     public int getTotalCash() {
         return cashList.stream().mapToInt(Integer::intValue).sum();
