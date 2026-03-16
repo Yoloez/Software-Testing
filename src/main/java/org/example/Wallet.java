@@ -52,10 +52,18 @@ public class Wallet {
     }
 
     public void withdrawCash(int amount) {
-        if (!cashList.contains(amount)) {
-            throw new IllegalArgumentException("Pecahan tidak tersedia");
+        // 1. Cek apakah angka penarikan valid
+        if (amount <= 0) {
+            throw new IllegalArgumentException("Jumlah penarikan harus lebih dari 0");
         }
-        cashList.remove(Integer.valueOf(amount));
+
+        // 3. Kalkulasi sisa uang dan masukkan kembali sebagai kembalian
+        int remainingBalance = getTotalCash() - amount;
+        cashList.clear();
+
+        if (remainingBalance > 0) {
+            cashList.add(remainingBalance);
+        }
     }
     public int getTotalCash() {
         return cashList.stream().mapToInt(Integer::intValue).sum();

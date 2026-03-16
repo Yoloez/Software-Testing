@@ -2,54 +2,72 @@
 
 import org.example.Wallet;
 import org.junit.jupiter.api.*;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-@TestMethodOrder(MethodOrderer.OrderAnnotation.class) // Wajib ditambahkan agar @Order berfungsi
 class WalletTest {
 
-    private static Wallet wallet;
-    private static Wallet.Card defaultCard;
+    private Wallet wallet;
+    private Wallet.Card defaultCard;
 
-    // 1. INITCLASS: Dijalankan SEKALI sebelum semua test dimulai
     @BeforeAll
-    void initClass() {
-        System.out.println("--- @BeforeAll: Inisialisasi Environment ---");
-        // Kita biarkan kosong atau isi dengan setup global jika ada
+    void initAll(){
+        defaultCard = new Wallet.Card("KTM");
     }
 
-    // 2. INITMETHOD: Dijalankan SEBELUM setiap @Test
     @BeforeEach
     void initMethod() {
-        System.out.println("\n@BeforeEach: Setup Wallet awal");
-
-        // Memastikan Wallet selalu baru dan bersih untuk setiap test
         wallet = new Wallet();
         wallet.setOwner("Hanan");
-
-        // Menambahkan 1 kartu sebagai baseline
-        defaultCard = new Wallet.Card("KTP");
         wallet.addCard(defaultCard);
-
-        // Menambahkan uang 50000 sebagai baseline
-        wallet.addCash(50000);
     }
 
-    // 3. CLEAN METHOD: Dijalankan SETELAH setiap @Test selesai
-    @AfterEach
-    void cleanMethod() {
-        System.out.println("@AfterEach: Pembersihan pasca-test");
-        // Karena Wallet akan di-recreate di @BeforeEach,
-        // kita tidak perlu melakukan clear manual di sini.
-    }
-
-    // 4. CLEAN CLASS: Dijalankan SEKALI setelah semua test selesai
     @AfterAll
     void cleanClass() {
-        System.out.println("--- @AfterAll: Menghapus referensi Object ---");
         wallet = null;
         defaultCard = null;
     }
+
+    @Nested
+    class DepositTests {
+        @BeforeEach
+        void setUpDeposit() {
+            System.out.println("uang awal sudah 0");
+        }
+
+        @Test
+        @DisplayName("Test deposit menambah total saldo")
+        void testDepositSuccess() {
+            assertEquals(0, wallet.getTotalCash(), "Saldo awal harus 0");
+            wallet.addCash(25000);
+            assertEquals(25000, wallet.getTotalCash(), "Saldo harus menjadi 25000");
+        }
+    }
+
+    @Nested
+    @DisplayName("Skenario: Withdraw Cash")
+    class WithdrawTests {
+        @BeforeEach
+        void setUpWithdraw() {
+            wallet.addCash(100000);
+        }
+
+        @Test
+        void testWithdrawPartial() {
+            assertEquals(100000, wallet.getTotalCash(), "Saldo awal harus 100000");
+            wallet.withdrawCash(40000);
+            assertEquals(60000, wallet.getTotalCash(), "Saldo harus tersisa 60000");
+        }
+
+        @Test
+        @DisplayName("Test withdraw menarik seluruh uang")
+        void testWithdrawAll() {
+            wallet.withdrawCash(100000);
+            assertEquals(0, wallet.getTotalCash(), "Saldo harus habis (0)");
+        }
+    }
+
 
     // --- DAFTAR TEST BERDASARKAN URUTAN (@Order) ---
 
